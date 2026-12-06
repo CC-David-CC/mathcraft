@@ -4,7 +4,7 @@ MathCraft is a browser-local GNU Octave lab workspace. Open a lab from the libra
 
 **New Octave lab** opens a code editor. **Import .m files** accepts an entry script and helper functions together. Use **Editing** to choose a file and **Run from** to select the entry script. Signed-in users can also bring in code from account Files. Running a lab starts a fresh Octave worker. Printed results appear below the editor. Set `lab_x` and `lab_y` to numeric vectors to graph a response.
 
-**Save worksheet** keeps all code, the lab name and the entry script together in a `.mathcraft` file. Reopen it through Files or import a downloaded copy. Imported general code runs when you select **Run lab**. The library includes five editable teaching models with their assumptions in the source, plus the original rotating-unbalance experiment.
+**Save worksheet** keeps all code, the lab name and the entry script together in a `.mathcraft` file. Reopen it through Files or import a downloaded copy. Imported general code runs when you select **Run lab**. The library includes five editable teaching models with their assumptions in the source, plus the Rotating Unbalance experiment and frequency sweep.
 
 ## Open it
 
@@ -12,7 +12,15 @@ From the extracted `mathcraft` directory, run `npm start` with Node 20 or newer.
 
 ## Rotating Unbalance
 
-1. Choose **Rotating Unbalance** from the library. The default apparatus has a 1 kg vibrating mass, 10,000 N/m stiffness and 1,000 g·mm unbalance. At 5% damping, the predicted peak displacement at 954.93 rpm is 10 mm.
+1. Open **Programming → MathCraft → Rotating Unbalance** in WebOS. Start with 20 g in slot 1 and press **Run simulation**.
+2. Add 20 g to slot 3 at the same speed and run again. Opposite weights cancel their rotating forces. Use **Compare runs** to put both carts and plots on a common scale.
+3. Change only motor speed or damping for the next comparison. **Play motion** and the time slider share a ten-second timeline. The graph reports actual displacement in millimeters. The drawing exaggerates cart travel.
+
+The browser runs `lab/mc_cart.m` in GNU Octave. It computes the transient response from rest of a 1 kg cart, a 2,200 N/m effective spring and a disk with slots 35 mm from its center. The apparatus concept follows Kennesaw State University's [Mechanisms and Machines Virtual Lab](https://github.com/Ayse-Tekes-Kennesaw-State-University/Mechanisms-and-Machines-Virtual-Lab).
+
+### Frequency Sweep worksheet
+
+1. Select **Frequency sweep** from the guided experiment. The default apparatus has a 1 kg vibrating mass, 10,000 N/m stiffness and 1,000 g·mm unbalance. At 5% damping, the predicted peak displacement at 954.93 rpm is 10 mm.
 2. **Pin current run**. Change damping to **10%**. The green curve now gives 5 mm at the natural speed. The dashed curve retains the original settings. Switch to phase and inspect the 90° lag at that speed.
 3. **Fit damping to measurements**. The supplied 15-row example is synthetic, generated at 8% damping with small deterministic amplitude offsets. The fit gives approximately 7.9982% and an amplitude RMSE of 0.02313 mm.
 4. Use **Import CSV** for your own sweep. Select **Residuals**, inspect a point or read the table, then **Export residuals**. Each prediction uses the exact speed in its CSV row. The sweep limit controls the graph's horizontal extent.
@@ -35,7 +43,7 @@ Standalone **Save worksheet** downloads a portable file. In a signed-in WebOS wi
 | `tests/`, `.github/workflows/verify.yml` | File/state tests and real-browser numerical and UI checks |
 | `START-HERE.md` | Local Codex task for installing the app, creating the GitHub repo and verifying the real desktop |
 
-Each mounted window owns its worker and worksheet. The browser renders the response arrays. The supplied runtime supports numerical Octave scripts including matrix and complex arithmetic. Native Octave figure windows, MATLAB toolboxes and a desktop MATLAB compatibility layer are outside this build. The model assumes a linear, steady-state, single-mode rig. Use the course handout and the measured apparatus parameters when applying it to a bench.
+Each mounted window owns its worker and worksheet. The browser renders the response arrays. The supplied runtime supports numerical Octave scripts including matrix and complex arithmetic. Native Octave figure windows, MATLAB toolboxes and a desktop MATLAB compatibility layer are outside this build. The frequency-sweep model assumes a linear, steady-state, single-mode rig. Use the course handout and the measured apparatus parameters when applying it to a bench.
 
 ## Verify
 

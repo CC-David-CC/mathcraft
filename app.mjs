@@ -1,6 +1,7 @@
 import {markup} from './src/view.mjs';
 import {chartPalette,makeChart} from './src/chart.mjs';
 import {labs} from './src/labs.mjs';
+import {mountCart} from './src/cart.mjs';
 import {accountFiles,download,sheetName} from './src/files.mjs';
 import {Kernel} from './src/kernel.mjs';
 import {codeSheet,ENGINE,LIMIT,boundedText,compareResults,defaultSheet,inputsOf,parseCSV,pin,readSheet,residualCSV,serialize} from './src/worksheet.mjs';
@@ -29,6 +30,10 @@ export function mount(host={}) {
     try{return await fn();}finally{pending--;changed();}
   }
   const via=(node,event,listener)=>node.addEventListener(event,listener,{signal});
+  const cartKernel=new Kernel();
+  const cart=mountCart(el.cartPage,{kernel:cartKernel,signal,activity});
+  el.sweep=el.cartPage.querySelector('[data-id=sweep]');
+
   function message(s,level='info'){ if(signal.aborted)return;el.status.textContent=s;el.status.dataset.level=level; }
   function dirtyEdit(){ rev++; dirty=true; changed(); }
   function payload(s){return {...s,measurements:s.dataset?parseCSV(s.dataset.csv):[]};}
@@ -73,10 +78,12 @@ export function mount(host={}) {
   }
   function schedule(){timer=setTimeout(()=>run(),120);}
   function showPage(page) {
-    for(const name of ['library','rotor','code'])el[name+'Page'].hidden=name!==page;
+    for(const name of ['library','cart','rotor','code'])el[name+'Page'].hidden=name!==page;
+    if(page==='cart')cart.draw();
+    else cart.pause();
     const atHome=page==='library';
     el.library.hidden=atHome;
-    for(const key of ['save','as','download'])el[key].hidden=atHome;
+    for(const key of ['save','as','download'])el[key].hidden=atHome||page==='cart';
     el.addAccount.hidden=el.accountCode.hidden=!files.hosted;
   }
   function displayCode(name=sheet.entry) {
@@ -218,6 +225,8 @@ export function mount(host={}) {
   }
   async function chooseLab(id) {
     if(id==='rotor'){
+      if(await replace(null))showPage('cart');
+    }else if(id==='sweep'){
       const revision=rev;
       const [model,script,csv]=await Promise.all(['./lab/unbalance.m','./examples/inspect-response.m','./examples/synthetic-run.csv'].map(n=>readAsset(n,signal)));
       current(revision);
@@ -234,6 +243,7 @@ export function mount(host={}) {
     button.append(label,detail);el.catalog.append(button);
     via(button,'click',()=>activity(()=>chooseLab(id)).catch(e=>message(e.message,'error')));
   }
+  click('sweep',()=>chooseLab('sweep'));
   click('blank',()=>chooseLab());click('library',()=>replace(null));
   via(el.codeTitle,'input',()=>{sheet.title=el.codeTitle.value;dirtyEdit();});
   via(el.codeFile,'change',()=>displayCode(el.codeFile.value));
@@ -309,7 +319,7 @@ export function mount(host={}) {
     pending--;element.inert=paused;if(!element.dataset.state)element.dataset.state='ready';changed();
   });
   ready.catch(()=>{});
-  function dispose(){if(signal.aborted)return;clearTimeout(timer);subscribers.clear();controller.abort();kernel.dispose();for(const k of isolatedKernels)k.dispose();}
+  function dispose(){if(signal.aborted)return;clearTimeout(timer);subscribers.clear();controller.abort();kernel.dispose();cartKernel.dispose();for(const k of isolatedKernels)k.dispose();}
   if(host.signal?.aborted)dispose();else host.signal?.addEventListener('abort',dispose,{once:true,signal});
   host.onDispose?.(dispose);
   const lifecycle={

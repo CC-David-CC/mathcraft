@@ -8,6 +8,7 @@ export const markup = `
 </header>
 <div class="mc-body">
   <section data-id="libraryPage"><h1>Lab library</h1><div class="mc-row mc-library-actions"><button class="mc-primary" data-id="blank">New Octave lab</button><button data-id="startImport">Import .m files…</button><button data-id="accountCode">Import .m from Files…</button></div><div class="mc-catalog" data-id="catalog"></div></section>
+  <section data-id="cartPage" hidden></section>
   <section data-id="codePage" class="mc-card mc-pad" hidden>
     <label>Lab name <input data-id="codeTitle" maxlength="120"></label>
     <div class="mc-row mc-library-actions"><label>Editing <select data-id="codeFile"></select></label><label>Run from <select data-id="entry"></select></label>
@@ -18,7 +19,7 @@ export const markup = `
     <canvas hidden data-id="plot" width="800" height="280" aria-label="Lab response plot"></canvas>
     <small>Set lab_x and lab_y to numeric vectors to plot a response.</small>
   </section>
-  <div data-id="rotorPage" hidden><div class="mc-title"><div><div class="mc-kicker">VIBRATIONS LAB</div><h1>Rotating unbalance</h1><p>Steady-state response to a rotating eccentric mass.</p></div><span class="mc-engine" data-id="engine">Starting Octave…</span></div>
+  <div data-id="rotorPage" hidden><div class="mc-title"><div><div class="mc-kicker">VIBRATIONS LAB</div><h1>Rotating Unbalance · Frequency Sweep</h1><p>Steady-state response to a rotating eccentric mass.</p></div><span class="mc-engine" data-id="engine">Starting Octave…</span></div>
   <div class="mc-tabs" role="group" aria-label="Worksheet views"><button data-tab="lab" aria-pressed="true">Experiment</button><button data-tab="model" aria-pressed="false">Octave workspace</button></div>
   <section data-panel="lab" class="mc-layout">
     <aside class="mc-card mc-controls"><div class="mc-section"><h2>System parameters</h2></div>

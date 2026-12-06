@@ -41,5 +41,5 @@ omega = sqrt(9.81 / length_m);
 lab_x = linspace(0, 6, 201);
 lab_y = angle0 * cos(omega * lab_x);
 printf("Period: %.3f s\\n", 2*pi/omega);`],
-  ['rotor', 'Rotating Unbalance', 'Frequency sweep, measured data, damping fit and reference replay.']
+  ['rotor', 'Rotating Unbalance', 'Balance a four-slot disk and compare how the cart vibrates.']
 ];

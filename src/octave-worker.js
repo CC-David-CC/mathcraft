@@ -17,7 +17,7 @@ async function boot() {
   const m=await OCTAVE({locateFile:n=>asset('../vendor/octave/'+n),noInitialRun:true,print:log,printErr:log});
   if (m.execute_interp()!==0) throw Error('GNU Octave initialization failed.');
   m.FS.mkdir('/work');m.FS.mkdir('/stdlib');
-  const files=['mc_response','mc_run','mc_fit','mc_script'].map(name=>['../lab/'+name+'.m','/work/'+name+'.m']);
+  const files=['mc_response','mc_run','mc_fit','mc_script','mc_cart'].map(name=>['../lab/'+name+'.m','/work/'+name+'.m']);
   files.push(['../vendor/octave/assert.m','/stdlib/assert.m']);
   await Promise.all(files.map(async ([url,path])=>{
     const res=await fetch(asset(url));
@@ -51,6 +51,11 @@ async function handle({id,kind,payload}) {
     const m=await (runtime??=boot());
     clearLog();
     if (kind==='version') { self.postMessage({id,data:'7.2.0'}); return; }
+    if (kind==='cart') {
+      const [motion,summary]=call(m,'mc_cart',[payload.rpm,vector(payload.weights),payload.damping],2);
+      self.postMessage({id,data:{motion:rows(motion),summary:rows(summary)[0]}});
+      return;
+    }
     const {source,params,maxRPM,measurements=[],script}=payload;
     if (kind==='code') {
       m.FS.mkdir('/project');
