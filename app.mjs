@@ -22,6 +22,7 @@ export function mount(host={}) {
   let sheet,result=null, observations=[], rev=0, modelRev=0, generation=0, actionTicket=0, timer, mode='amplitude', controlsValid=true, dirty=false;
   const subscribers=new Set();
   let pending=1,paused=false,closeRev=null;
+  let codeRevision = 0;
   element.inert=true;
   function changed(){for(const cb of subscribers)cb();}
   async function activity(fn){
@@ -36,6 +37,16 @@ export function mount(host={}) {
 
   function message(s,level='info'){ if(signal.aborted)return;el.status.textContent=s;el.status.dataset.level=level; }
   function dirtyEdit(){ rev++; dirty=true; changed(); }
+  function editCode() {
+    codeRevision++;
+    dirtyEdit();
+    if (el.codeOutput.textContent || !el.plot.hidden) {
+      el.plot.hidden = true;
+      const instruction = 'Code changed. Run the lab again to update results.';
+      el.codeOutput.textContent = instruction;
+      message(instruction);
+    }
+  }
   function payload(s){return {...s,measurements:s.dataset?parseCSV(s.dataset.csv):[]};}
   function refresh() {
     const summary=result?.summary??[];
@@ -247,8 +258,14 @@ export function mount(host={}) {
   click('blank',()=>chooseLab());click('library',()=>replace(null));
   via(el.codeTitle,'input',()=>{sheet.title=el.codeTitle.value;dirtyEdit();});
   via(el.codeFile,'change',()=>displayCode(el.codeFile.value));
-  via(el.entry,'change',()=>{sheet.entry=el.entry.value;dirtyEdit();});
-  via(el.code,'input',()=>{sheet.files.find(f=>f.name===el.codeFile.value).source=el.code.value;dirtyEdit();});
+  via(el.entry, 'change', () => {
+    sheet.entry = el.entry.value;
+    editCode();
+  });
+  via(el.code, 'input', () => {
+    sheet.files.find(file => file.name === el.codeFile.value).source = el.code.value;
+    editCode();
+  });
   click('exportCode',()=>download(doc,el.codeFile.value,el.code.value));
   function drawPlot(points) {
     const canvas=el.plot;canvas.hidden=!points.some(p=>p.every(Number.isFinite));
@@ -270,16 +287,34 @@ export function mount(host={}) {
     }
     ctx.stroke();ctx.lineWidth=1;
   }
-  click('execute',async()=>{
-    const project=codeSheet(sheet.title,sheet.files,sheet.entry),job=++actionTicket,version=rev;
-    el.codeOutput.textContent='Running…';el.plot.hidden=true;el.execute.disabled=true;el.halt.disabled=false;
+  click('execute', async () => {
+    const project = codeSheet(sheet.title, sheet.files, sheet.entry);
+    const job = ++actionTicket;
+    const version = codeRevision;
+    const ownsOutput = () => job === actionTicket && version === codeRevision && !signal.aborted;
+    el.codeOutput.textContent = 'Running…';
+    el.plot.hidden = true;
+    el.execute.disabled = true;
+    el.halt.disabled = false;
     try {
-      const result=await isolated('code',project,text=>{if(job===actionTicket&&!signal.aborted)el.codeOutput.textContent=text;});
-      if(job!==actionTicket||signal.aborted)return;
-      el.codeOutput.textContent=result.text||'(completed without output)';drawPlot(result.points);
-      message(version===rev?'Lab finished.':'Lab finished using the source before your latest edit.');
-    } catch(e){if(job===actionTicket&&!signal.aborted){el.codeOutput.textContent=e.message;message('Lab execution failed.','error');}}
-    finally{if(job===actionTicket){el.execute.disabled=false;el.halt.disabled=true;}}
+      const result = await isolated('code', project, text => {
+        if (ownsOutput()) el.codeOutput.textContent = text;
+      });
+      if (!ownsOutput()) return;
+      el.codeOutput.textContent = result.text || '(completed without output)';
+      drawPlot(result.points);
+      message('Lab finished.');
+    } catch (error) {
+      if (ownsOutput()) {
+        el.codeOutput.textContent = error.message;
+        message('Lab execution failed.', 'error');
+      }
+    } finally {
+      if (job === actionTicket) {
+        el.execute.disabled = false;
+        el.halt.disabled = true;
+      }
+    }
   });
   click('halt',()=>{stop();el.codeOutput.textContent='Stopped.';el.execute.disabled=false;el.halt.disabled=true;});
   async function addCode(incoming,version){
@@ -290,7 +325,7 @@ export function mount(host={}) {
     const next=codeSheet(existing?.title??incoming[0].name.slice(0,-2),[...(keep?existing.files:[]),...incoming],keep?existing.entry:incoming[0].name);
     if(existing){sheet=next;displayCode(incoming[0].name);}
     else if(!await replace(next))return;
-    dirtyEdit();message('Imported '+incoming.map(f=>f.name).join(', ')+'.');
+    editCode();message('Imported '+incoming.map(f=>f.name).join(', ')+'.');
   }
   async function importLocal(list){
     const version=rev;
